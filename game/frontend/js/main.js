@@ -150,7 +150,10 @@ function initGame() {
             else if (msgData.nick === 'PORTAL') div.style.color = '#FF00FF';
             else div.style.color = '#ffcc00'; 
         }
-        div.innerHTML = `<b>${msgData.nick}:</b> ${msgData.text}`;
+        const nickEl = document.createElement('b');
+        nickEl.textContent = msgData.nick + ':';
+        div.appendChild(nickEl);
+        div.appendChild(document.createTextNode(' ' + msgData.text));
         chatMessages.appendChild(div);
         chatMessages.scrollTop = chatMessages.scrollHeight;
     });
