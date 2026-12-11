@@ -10,7 +10,7 @@
 <aside>
     <h1>The Dark Side</h1>
     <h2>Adventure</h2>
-    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.9 &bull; Wersja serwera: 0.2.7</div>
+    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.10 &bull; Wersja serwera: 0.2.8</div>
 
     <nav>
         <div class="nav-section">Pliki Serwera (Backend)</div>
@@ -219,12 +219,13 @@
     <section id="mechanics-quests">
         <h1 class="section-title">Mechaniki: Fabuła i questy</h1>
         <div class="card">
-            <h3>Prequel do gry Unity (0.2.6 serwera / 0.2.8 klienta)</h3>
+            <h3>Prequel do gry Unity (0.2.8 serwera / 0.2.10 klienta)</h3>
             <p>Fabuła dzieje się kilka lat przed częścią 1 gry Unity i jest utajniona przez przełożonych: gracz należy do pierwszej ekipy wysłanej na miejsce sygnału. Łańcuch 7 liniowych questów prowadzi przez akty 1–6: Sygnał (zbierz 3 diamenty), Upadek (pokonaj 3 obcych z rozbitego UFO), Baza (zbuduj wieżyczkę, tylko inżynier), Krwawy Księżyc (przeżyj noc), Księżyc (dotrzyj na Księżyc), Mars (dotrzyj na Marsa) i Cisza (wróć na Ziemię). Po ostatnim queście przełożeni przejmują nagrania — oficjalnie nic się nie wydarzyło.</p>
         </div>
         <div class="card">
             <h3>Jak to działa</h3>
-            <p>Postęp jest trzymany w pamięci serwera, osobno dla każdego gracza (<code>p.questIndex</code> i <code>p.questProgress</code> w obiekcie gracza). Serwer wysyła event <code>questUpdate</code> z aktualnym questem, a klient pokazuje go w panelu celów w lewym górnym rogu (<code>#questTracker</code> w <code>main.html</code>, aktualizowany tylko przez <code>textContent</code>). Wiadomości fabularne przychodzą istniejącym kanałem czatu jako <code>STORY</code>. Postęp <b>nie zapisuje się w bazie</b> — po wyjściu z serwera fabuła zaczyna się od początku.</p>
+            <p>Postęp jest zapisywany w bazie serwera (tabela <code>players</code>: kolumny <code>quest_index</code>, <code>quest_progress</code>, <code>visited_mars</code>), osobno dla każdego gracza. Wracający gracz kontynuuje fabułę od miejsca, w którym skończył — przy wejściu dostaje wiadomość STORY „Wracasz do misji.” i panel celów pokazuje bieżący quest. Nowy gracz zaczyna od q1. Postęp zapisywany jest od razu po ukończeniu questa, w autozapisie co 10 s i przy wyjściu z serwera. Serwer wysyła event <code>questUpdate</code> z aktualnym questem, a klient pokazuje go w panelu celów w lewym górnym rogu (<code>#questTracker</code> w <code>main.html</code>, aktualizowany tylko przez <code>textContent</code>). Wiadomości fabularne przychodzą istniejącym kanałem czatu jako <code>STORY</code>. Flaga przetrwania Krwawego Księżyca (<code>sawBloodMoon</code>) jest chwilowa i celowo nie jest zapisywana — śmierć w trakcie nocy i tak unieważnia przetrwanie.</p>
+            <p>Czas świata też jest zapisywany w bazie (wiersz <code>meta</code> w <code>world_data</code>: <code>gameTime</code>, <code>daysPassed</code>, <code>wormholeTimer</code> razem z flagami eventu UFO) — po restarcie serwera cykl dnia/nocy i tunel czasoprzestrzenny kontynuują się zamiast zaczynać od dnia 0.</p>
             <p>Event UFO jest jednorazowy na świat (stan w bazie serwera, od 0.2.7): jeśli gracz dojdzie do questa „Upadek”, a event już się w pełni odbył w poprzedniej sesji (obcy pokonani, drzwi odblokowane), quest jest automatycznie pomijany i fabuła przechodzi do „Bazy”. Gdy event trwa, obcych trzeba pokonać normalnie.</p>
         </div>
         <div class="card">
