@@ -10,7 +10,7 @@
 <aside>
     <h1>The Dark Side</h1>
     <h2>Adventure</h2>
-    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.7 &bull; Wersja serwera: 0.2.5</div>
+    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.8 &bull; Wersja serwera: 0.2.6</div>
 
     <nav>
         <div class="nav-section">Pliki Serwera (Backend)</div>
@@ -40,6 +40,7 @@
             <li><a href="#mechanics-water">Fizyka Wody</a></li>
             <li><a href="#mechanics-mars">Mars i Krwawy Księżyc</a></li>
             <li><a href="#mechanics-turret">Wieżyczka</a></li>
+            <li><a href="#mechanics-quests">Fabuła i questy</a></li>
         </ul>
     </nav>
 </aside>
@@ -211,6 +212,22 @@
         <div class="card">
             <h3>Cellular Automata</h3>
             <p>Woda symuluje grawitację bez zatrzymywania stabilności klienta. Algorytm w zdefiniowanym zasięgu weryfikuje bloki komórki opadając w dół lub namnażając element obok, gdy dno zatrzyma proces pionowy.</p>
+        </div>
+    </section>
+
+    <section id="mechanics-quests">
+        <h1 class="section-title">Mechaniki: Fabuła i questy</h1>
+        <div class="card">
+            <h3>Prequel do gry Unity (0.2.6 serwera / 0.2.8 klienta)</h3>
+            <p>Fabuła dzieje się kilka lat przed częścią 1 gry Unity i jest utajniona przez przełożonych: gracz należy do pierwszej ekipy wysłanej na miejsce sygnału. Łańcuch 7 liniowych questów prowadzi przez akty 1–6: Sygnał (zbierz 3 diamenty), Upadek (pokonaj 3 obcych z rozbitego UFO), Baza (zbuduj wieżyczkę, tylko inżynier), Krwawy Księżyc (przeżyj noc), Księżyc (dotrzyj na Księżyc), Mars (dotrzyj na Marsa) i Cisza (wróć na Ziemię). Po ostatnim queście przełożeni przejmują nagrania — oficjalnie nic się nie wydarzyło.</p>
+        </div>
+        <div class="card">
+            <h3>Jak to działa</h3>
+            <p>Postęp jest trzymany w pamięci serwera, osobno dla każdego gracza (<code>p.questIndex</code> i <code>p.questProgress</code> w obiekcie gracza). Serwer wysyła event <code>questUpdate</code> z aktualnym questem, a klient pokazuje go w panelu celów w lewym górnym rogu (<code>#questTracker</code> w <code>main.html</code>, aktualizowany tylko przez <code>textContent</code>). Wiadomości fabularne przychodzą istniejącym kanałem czatu jako <code>STORY</code>. Postęp <b>nie zapisuje się w bazie</b> — po wyjściu z serwera fabuła zaczyna się od początku.</p>
+        </div>
+        <div class="card">
+            <h3>Wykrywanie postępu</h3>
+            <p>Diamenty są liczone przy wykopaniu bloku, obcy z eventu przy ich śmierci (<code>killEventAlien</code>), wieżyczka przy udanym crafcie przepisu 17, Krwawy Księżyc przy końcu nocy (gracz musi żyć i być na Ziemi; śmierć w trakcie nocy unieważnia przetrwanie), a wymiary przy zakończeniu lotu (<code>flightTimer</code> dochodzi do 0).</p>
         </div>
     </section>
 

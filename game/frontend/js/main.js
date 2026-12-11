@@ -14,6 +14,11 @@ const serverInput = document.getElementById('serverInput');
 const playBtn = document.getElementById('playBtn');
 const chatInput = document.getElementById('chat-input');
 const chatMessages = document.getElementById('chat-messages');
+const questTracker = document.getElementById('questTracker');
+const questTrackerAct = document.getElementById('questTrackerAct');
+const questTrackerTitle = document.getElementById('questTrackerTitle');
+const questTrackerDesc = document.getElementById('questTrackerDesc');
+const questTrackerProgress = document.getElementById('questTrackerProgress');
 
 let isChatting = false;
 let socket;
@@ -135,6 +140,24 @@ function initGame() {
             timer: 360,
             maxTimer: 360
         });
+    });
+
+    socket.on('questUpdate', (q) => {
+        if (!q || typeof q !== 'object') return;
+        questTracker.style.display = 'block';
+        if (q.done) {
+            questTrackerAct.textContent = '';
+            questTrackerTitle.textContent = 'Fabuła ukończona.';
+            questTrackerDesc.textContent = '';
+            questTrackerProgress.textContent = '';
+            return;
+        }
+        questTrackerAct.textContent = Number.isFinite(q.act) ? ('Akt ' + q.act) : '';
+        questTrackerTitle.textContent = typeof q.title === 'string' ? q.title : '';
+        questTrackerDesc.textContent = typeof q.description === 'string' ? q.description : '';
+        const progress = Number.isFinite(q.progress) ? q.progress : 0;
+        const target = Number.isFinite(q.target) ? q.target : 0;
+        questTrackerProgress.textContent = (target > 1) ? (progress + '/' + target) : '';
     });
 
     socket.on('damageText', (data) => {

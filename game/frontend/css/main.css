@@ -133,3 +133,41 @@ canvas {
 .loginBox button:hover {
     background: #666;
 }
+#questTracker {
+    position: absolute;
+    top: 70px;
+    left: 10px;
+    width: 260px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border: 2px solid #32CD32;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: white;
+    z-index: 10;
+    pointer-events: none;
+}
+
+#questTrackerAct {
+    font-size: 11px;
+    color: #32CD32;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+#questTrackerTitle {
+    font-size: 16px;
+    font-weight: bold;
+    margin: 2px 0;
+}
+
+#questTrackerDesc {
+    font-size: 13px;
+    color: #ddd;
+}
+
+#questTrackerProgress {
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffcc00;
+    margin-top: 4px;
+}
