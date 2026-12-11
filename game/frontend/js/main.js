@@ -1,4 +1,4 @@
-import { TILE_SIZE, MAP_HEIGHT, BUILD_RANGE, ITEM_LASER, ITEMS, SERVER_DEV } from './config.js'; 
+import { TILE_SIZE, MAP_HEIGHT, BUILD_RANGE, ITEM_LASER, ITEMS } from './config.js';
 import { drawWorld, drawUI, drawMobs, drawLasers, drawNightOverlay, drawPlayer, drawDamageTexts, drawDeathScreen, drawFlightAnimation, drawFallingUfos } from './render.js'; 
 import { getTile, setTile, initWorldData, updateChunk, setDimension, currentDimension, dimensions } from './world.js';
 
@@ -220,6 +220,8 @@ function updateCraftingUI() {
 
 function hasLineOfSight(x1, y1, x2, y2) {
     const dist = Math.hypot(x2 - x1, y2 - y1);
+    // M5: cel w tym samym punkcie co gracz — brak dzielenia przez zero.
+    if (dist === 0) return true;
     const steps = Math.ceil(dist / (TILE_SIZE / 2));
     
     for (let i = 0; i <= steps; i++) {
@@ -239,7 +241,12 @@ function hasLineOfSight(x1, y1, x2, y2) {
     return true;
 }
 
-chatInput.addEventListener('focus', () => isChatting = true);
+chatInput.addEventListener('focus', () => {
+    isChatting = true;
+    // M4: klawisz przytrzymany w momencie otwarcia czatu nie może „utknąć"
+    // — czyścimy stan klawiszy od razu przy otwarciu (i przy zamknięciu, blur).
+    keys.left = false; keys.right = false; keys.jump = false;
+});
 chatInput.addEventListener('blur', () => {
     isChatting = false;
     keys.left = false; keys.right = false; keys.jump = false;
@@ -275,7 +282,9 @@ window.addEventListener('keydown', e => {
 });
 
 window.addEventListener('keyup', e => {
-    if (isChatting || !socket) return; 
+    // M4: zwolnienie klawisza musi działać też w trakcie pisania na czacie
+    // (wcześniej keyup był ignorowany, gdy isChatting — klawisz „utykał",
+    // jeśli gracz puścił go w trakcie pisania). Nie ma tu wczesnego return.
     if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
     if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
     if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') keys.jump = false;
@@ -399,6 +408,10 @@ function loop() {
     for (let id in targetPlayers) {
         let tp = targetPlayers[id];
         if (!localPlayers[id]) {
+            localPlayers[id] = { ...tp };
+        } else if (localPlayers[id].dimension !== tp.dimension) {
+            // M3: po zmianie wymiaru (lot/teleport) gracz staje od razu
+            // w miejscu docelowym — bez dociągania interpolacją przez mapę.
             localPlayers[id] = { ...tp };
         } else {
             localPlayers[id].x += (tp.x - localPlayers[id].x) * 0.3;

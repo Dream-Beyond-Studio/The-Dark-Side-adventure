@@ -5,7 +5,8 @@ import { getTile, currentDimension } from './world.js';
 
 const STARS_COUNT = 150;
 let stars = [];
-let starsGenerated = false;
+let starsWidth = 0;
+let starsHeight = 0;
 
 const SKY_PALETTE = {
     NIGHT:   { r: 10, g: 10, b: 35 },
@@ -22,7 +23,11 @@ function lerpColor(c1, c2, factor) {
 }
 
 function generateStars(canvasWidth, canvasHeight) {
-    if (starsGenerated) return;
+    // M6: gwiazdy regenerowane przy zmianie rozmiaru okna, nie tylko raz
+    // dla pierwszego rozmiaru (wcześniej flaga starsGenerated blokowała
+    // regenerację — po zmianie okna gwiazdy zostawały w starym układzie).
+    if (stars.length > 0 && starsWidth === canvasWidth && starsHeight === canvasHeight) return;
+    stars = [];
     for (let i = 0; i < STARS_COUNT; i++) {
         stars.push({
             x: Math.random() * canvasWidth,
@@ -31,7 +36,8 @@ function generateStars(canvasWidth, canvasHeight) {
             blinkSpeed: Math.random() * 0.1 + 0.02
         });
     }
-    starsGenerated = true;
+    starsWidth = canvasWidth;
+    starsHeight = canvasHeight;
 }
 
 function getSmoothSkyColor(progress) {
@@ -186,10 +192,10 @@ export function drawFallingUfos(ctx, ufos, camera) {
 
 export function drawWorld(ctx, camera, canvasWidth, canvasHeight, time, dayDuration, isWormholeActive, player) {
     const isMoon = currentDimension === 'moon';
-    const isMars = currentDimension === 'mars';
+    const isChrona = currentDimension === 'chrona';
     const progress = time / dayDuration; 
     
-    if (isMars) {
+    if (isChrona) {
         ctx.fillStyle = "#3E1111";
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         drawStars(ctx, canvasWidth, canvasHeight, 1.0, time);
@@ -292,7 +298,7 @@ export function drawWorld(ctx, camera, canvasWidth, canvasHeight, time, dayDurat
                 }
                 else if (tile >= 6 && tile <= 9) {
                     ctx.fillStyle = '#808080'; 
-                    if (isMars) ctx.fillStyle = '#B22222';
+                    if (isChrona) ctx.fillStyle = '#B22222';
                     ctx.fillRect(Math.floor(x * TILE_SIZE - camera.x), Math.floor(y * TILE_SIZE - camera.y), TILE_SIZE, TILE_SIZE);
                     
                     if (tile === 6) ctx.fillStyle = '#000000';      
@@ -406,7 +412,7 @@ export function drawDamageTexts(ctx, damageTexts, camera) {
 }
 
 export function drawNightOverlay(ctx, canvasWidth, canvasHeight, time, dayDuration, isBloodMoon) {
-    if (currentDimension === 'moon' || currentDimension === 'mars') return;
+    if (currentDimension === 'moon' || currentDimension === 'chrona') return;
 
     const progress = time / dayDuration;
     let darkness = (Math.cos(progress * Math.PI * 2) + 1) / 2;
@@ -420,8 +426,9 @@ export function drawNightOverlay(ctx, canvasWidth, canvasHeight, time, dayDurati
 }
 
 export function drawUI(ctx, canvasWidth, hotbarIds, inventory, selectedSlot, playerX, playerY) {
-    const slotSize = 40;
-    const padding = 10;
+    // M7: hotbar zwężony z 500 px do 420 px (10 slotów po 36 px + 6 px przerwy).
+    const slotSize = 36;
+    const padding = 6;
     const startX = (canvasWidth - (hotbarIds.length * (slotSize + padding))) / 2;
     const startY = 10; 
 
@@ -481,7 +488,9 @@ export function drawUI(ctx, canvasWidth, hotbarIds, inventory, selectedSlot, pla
         ctx.fillStyle = "white"; ctx.font = "10px Arial";
         ctx.fillText(i + 1, x + 2, startY + 10);
 
-        if (id !== 999 && hasItem) {
+        // M7: liczba przedmiotów pokazywana też dla lasera (999) —
+        // wcześniej warunek `id !== 999` ukrywał liczbę laserów w hotbarze.
+        if (hasItem) {
             ctx.textAlign = "right";
             ctx.fillText(count, x + slotSize - 2, startY + slotSize - 4);
             ctx.textAlign = "start";

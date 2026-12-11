@@ -10,7 +10,7 @@
 <aside>
     <h1>The Dark Side</h1>
     <h2>Adventure</h2>
-    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.10 &bull; Wersja serwera: 0.2.8</div>
+    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.11 &bull; Wersja serwera: 0.2.9</div>
 
     <nav>
         <div class="nav-section">Pliki Serwera (Backend)</div>
@@ -33,12 +33,13 @@
 
         <div class="nav-section">Mechaniki Gry</div>
         <ul>
+            <li><a href="#bugfixes">Poprawki błędów (0.2.9 / 0.2.11)</a></li>
             <li><a href="#mechanics-dimensions">Wymiary i UFO</a></li>
             <li><a href="#mechanics-crafting">Ekwipunek i Crafting</a></li>
             <li><a href="#mechanics-combat">Walka i Raycasting</a></li>
             <li><a href="#mechanics-mobs">Moby i AI</a></li>
             <li><a href="#mechanics-water">Fizyka Wody</a></li>
-            <li><a href="#mechanics-mars">Mars i Krwawy Księżyc</a></li>
+            <li><a href="#mechanics-chrona">Chrona i Krwawy Księżyc</a></li>
             <li><a href="#mechanics-turret">Wieżyczka</a></li>
             <li><a href="#mechanics-quests">Fabuła i questy</a></li>
         </ul>
@@ -49,6 +50,74 @@
     <section id="intro">
         <h1 class="section-title">Wprowadzenie</h1>
         <p>Szczegółowa dokumentacja rozproszonej architektury silnika gry The Dark Side. Projekt został podzielony na moduły w celu optymalizacji, wsparcia oddzielnych wymiarów oraz łatwiejszego zarządzania kodem.</p>
+    </section>
+
+    <section id="bugfixes">
+        <h1 class="section-title">Poprawki błędów (serwer 0.2.9 / klient 0.2.11)</h1>
+        <div class="card">
+            <h3>K6 — moby nie niszczą drzwi UFO</h3>
+            <p>Moby niszczyły kafelki na swojej drodze, w tym drzwi UFO (<code>tile 14</code>) — jedyną drogę powrotną z Księżyca na Ziemię. Teraz moby mogą niszczyć tylko drewno (3), liście (4) i deski (10); drzwi UFO (14), portal (15) i metal UFO (13) są dla nich niezniszczalne. Niszczenie przez gracza bez zmian.</p>
+        </div>
+        <div class="card">
+            <h3>D6 — desync chunków</h3>
+            <p>Serwer zwracał 99 (solid) dla brakującego chunka, a klient 0 (powietrze) — linie wzroku i kolizje rozjeżdżały się po teleportach. Klient ujednolicony z serwerem: nieznany chunk to teraz też 99 (<code>world.js getTile</code>).</p>
+        </div>
+        <div class="card">
+            <h3>D7 — payload dołączenia i zapis świata</h3>
+            <p>Dołączający gracz dostawał cały wymiar naraz. Teraz <code>initWorld</code> / <code>initDimension</code> wysyłają tylko chunki w promieniu 3 chunków od spawnu/lądowania (<code>nearbyChunks</code>), a resztę dociąga istniejący mechanizm <code>chunkQueue</code>/<code>newChunk</code>. Zapis świata (<code>saveWorldChanges</code>) robi się tylko, gdy od ostatniego zapisu coś się zmieniło — flaga <code>worldDirty</code> na wymiar, ustawiana przy każdym zapisie do <code>worldChanges</code> (jedno miejsce zapisu: <code>setWorldTile</code>).</p>
+        </div>
+        <div class="card">
+            <h3>D8 — rozlewanie wody i lawy</h3>
+            <p>Każdy nowy kafelek wody/lawy to stały wpis w <code>worldChanges</code>, a rozlewanie nie miało końca. Wprowadzono budżet: max 40 nowych kafelków na przebieg skanu (co 15 ticków) oraz odduplikowanie celów rozlewania. Rozlewanie i tak działa tylko w promieniu ±25 kratek od graczy, więc budżet ogranicza tempo wzrostu świata, nie zasięg w pobliżu gracza.</p>
+        </div>
+        <div class="card">
+            <h3>M1 — uszkodzone zapisy JSON</h3>
+            <p><code>loadWorldChanges</code> w <code>database.js</code> parsował zapisy wymiarów bez <code>try/catch</code> — uszkodzony wiersz wywalał wczytywanie świata. Teraz uszkodzony zapis jest logowany i pomijany (wymiar startuje pusty). Parsowanie ekwipunku gracza i mety świata miało już zabezpieczenie.</p>
+        </div>
+        <div class="card">
+            <h3>M2 — kolor gracza</h3>
+            <p>Losowy kolor mógł być krótszym hexem (np. <code>#abc</code>). Teraz zawsze 6 znaków — dopisanie zer z lewej (<code>padStart(6, '0')</code>).</p>
+        </div>
+        <div class="card">
+            <h3>M3 — interpolacja po locie/teleporcie</h3>
+            <p>Po zmianie wymiaru klient dociągał gracza interpolacją od starej pozycji przez całą mapę. Teraz przy zmianie wymiaru pozycja jest ustawiana od razu w miejscu docelowym (snap, bez interpolacji).</p>
+        </div>
+        <div class="card">
+            <h3>M4 — klawisz „utyka" po czacie</h3>
+            <p>Zwolnienie klawisza w trakcie pisania na czacie było ignorowane (<code>keyup</code> zwracał wcześniej przy <code>isChatting</code>). Teraz <code>keyup</code> zawsze czyści stan klawisza, a stan klawiszy jest czyszczony też przy otwarciu czatu (przy zamknięciu było już czyszczone przez <code>blur</code>).</p>
+        </div>
+        <div class="card">
+            <h3>M5 — linia wzroku, dzielenie przez zero</h3>
+            <p><code>hasLineOfSight</code> (klient) i <code>hasLineOfSightPoints</code> (serwer) dzieliły przez zero, gdy cel był w tym samym punkcie co strzelec (<code>steps = 0</code>, <code>0/0 = NaN</code>). Dodano strażnik: odległość 0 zwraca od razu <code>true</code>.</p>
+        </div>
+        <div class="card">
+            <h3>M6 — gwiazdy po zmianie rozmiaru okna</h3>
+            <p>Gwiazdy były generowane raz dla pierwszego rozmiaru okna. Teraz regenerują się przy każdej zmianie rozmiaru (<code>render.js generateStars</code> porównuje zapisane wymiary z bieżącymi).</p>
+        </div>
+        <div class="card">
+            <h3>M7 — hotbar i liczba laserów</h3>
+            <p>Liczba laserów (item 999) była ukryta w hotbarze — teraz jest pokazywana jak dla innych przedmiotów. Hotbar zwężony z 500 px do 420 px (sloty 36 px zamiast 40 px, przerwy 6 px zamiast 10 px; rysowany na canvasie, nie w CSS).</p>
+        </div>
+        <div class="card">
+            <h3>M8 — woda amortyzuje upadek</h3>
+            <p>Upadek do wody zadawał obrażenia jak upadek na ziemię. Teraz lądowanie w wodzie (kafelek 12 pod stopami w momencie lądowania) nie zadaje obrażeń od upadku.</p>
+        </div>
+        <div class="card">
+            <h3>M9 — event UFO nie niszczy budowli gracza</h3>
+            <p><code>spawnUfoStructure</code> nadpisywało wszystkie kafelki w miejscu lądowania, w tym budowle gracza. Teraz kafelki zmienione przez gracza (wpisy w <code>worldChanges</code>) są pomijane — zarówno przy czyszczeniu terenu, jak i przy stawianiu bloków UFO.</p>
+        </div>
+        <div class="card">
+            <h3>M10 — porządki</h3>
+            <p>Usunięto martwy kod: nieużywany import <code>SERVER_DEV</code> w <code>main.js</code> klienta oraz martwe <code>express.static('public')</code> w <code>server.js</code> (katalog <code>public/</code> nie istnieje w repo serwera; usunięto też nieużywany import <code>path</code>). Limit <code>express.json</code> / <code>urlencoded</code> w panelu web zmniejszony z 50 MB do 1 MB (panel nie ma endpointów POST z dużym body). Helmet w panelu web włączony z domyślną konfiguracją (wcześniej wszystkie zabezpieczenia były wyłączone).</p>
+        </div>
+        <div class="card">
+            <h3>Polskie znaki w nazwach przedmiotów</h3>
+            <p>Przywrócono diakrytyki w <code>config.js</code>: Liście, Kamień, Węgiel, Miedź, Złoto, Cegły, Łóżko. Nazwy służą tylko do wyświetlania — crafting, ekwipunek i przepisy porównują wyłącznie po id przedmiotu, więc zmiana nic nie psuje. Kafelek 18 („Skała Chrony") bez zmian.</p>
+        </div>
+        <div class="card">
+            <h3>Czego NIE naprawiono: D3 (CORS *)</h3>
+            <p>CORS <code>*</code> na serwerze Socket.IO celowo zostaje bez zmian — czeka na decyzję o dozwolonych domenach.</p>
+        </div>
     </section>
 
     <section id="server">
@@ -75,7 +144,7 @@
         <h1 class="section-title">Backend: serverConfig.js</h1>
         <div class="card">
             <h3>Stałe Konfiguracyjne</h3>
-            <p>Przechowuje globalne ustawienia silnika, takie jak <code>TILE_SIZE</code>, <code>MAP_HEIGHT</code>, tablicę reguł <code>RECIPES</code> do systemu rzemiosła oraz statystyki zdrowia i siły poszczególnych przeciwników w <code>MOBS_CONFIG</code>.</p>
+            <p>Przechowuje globalne ustawienia silnika, takie jak <code>TILE_SIZE</code>, <code>MAP_HEIGHT</code>, tablicę reguł <code>RECIPES</code> do systemu rzemiosła oraz statystyki zdrowia i siły poszczególnych przeciwników w <code>MOBS_CONFIG</code>. Współczynnik dylatacji czasu na Chronie: <code>CHRONA_TIME_RATE = 3</code> — 1 doba na Chronie to 3 doby na Ziemi (patrz sekcja „Chrona i Krwawy Księżyc”).</p>
         </div>
     </section>
 
@@ -111,7 +180,7 @@
         </div>
         <div class="card">
             <h3><span class="tag srv">Function</span> generateChunkData(chunkX, dimension)</h3>
-            <p>Generuje strukturę świata: wodę, jaskinie, drzewa i rudy na Ziemi. Generując chunki Księżyca, funkcja ma 10% szansy na umieszczenie pod powierzchnią zaawansowanego laboratorium obcych zawierającego rdzeń <code>tile 15</code>. Mars (0.2.3) to czerwona skała <code>tile 18</code> z żyłami miedzi i lawą <code>tile 19</code> poniżej <code>y &gt;= 85</code>; przy pierwszym przylocie budowana jest baza marsjańska z portalem.</p>
+            <p>Generuje strukturę świata: wodę, jaskinie, drzewa i rudy na Ziemi. Generując chunki Księżyca, funkcja ma 10% szansy na umieszczenie pod powierzchnią zaawansowanego laboratorium obcych zawierającego rdzeń <code>tile 15</code>. Chrona (od 0.2.3) to czerwona skała <code>tile 18</code> z żyłami miedzi i lawą <code>tile 19</code> poniżej <code>y &gt;= 85</code>; przy pierwszym przylocie budowana jest baza na Chronie z portalem.</p>
         </div>
     </section>
 
@@ -119,7 +188,7 @@
         <h1 class="section-title">Backend: physics.js</h1>
         <div class="card">
             <h3><span class="tag srv">Function</span> applyPhysics(entity, dimensions)</h3>
-            <p>Silnik fizyczny obsługujący kolizje z uwzględnieniem odseparowanych pamięci mapowych dla Ziemi, Księżyca i Marsa. Zawiera wykrywanie wejścia do wody (spowolnienie) i kontrolę punktu najwyższego <code>highestY</code> pod obrażenia z upadku. Grawitacja: Ziemia 1&times;, Mars 0.5&times;, Księżyc 0.3&times; (0.2.4). Lawa <code>tile 19</code> jest solidna i rani 20 obrażeń, gdy gracz stoi w niej lub na niej (0.2.4).</p>
+            <p>Silnik fizyczny obsługujący kolizje z uwzględnieniem odseparowanych pamięci mapowych dla Ziemi, Księżyca i Chrony. Zawiera wykrywanie wejścia do wody (spowolnienie) i kontrolę punktu najwyższego <code>highestY</code> pod obrażenia z upadku. Grawitacja: Ziemia 1&times;, Chrona 0.5&times;, Księżyc 0.3&times; (0.2.4). Lawa <code>tile 19</code> jest solidna i rani 20 obrażeń, gdy gracz stoi w niej lub na niej (0.2.4).</p>
         </div>
     </section>
 
@@ -155,7 +224,7 @@
         <h1 class="section-title">Frontend: Sprite'y pixel-art</h1>
         <div class="card">
             <h3>tileSprites.js (0.2.3)</h3>
-            <p>Dane pixel-art 19 kafelków 32&times;32 (trawa, ziemia, drewno, liście, kamień, rudy, deski, cegły, woda, metal UFO, drzwi UFO, portal, łóżko, wieżyczka, skała Marsa, lawa) zapisane jako paleta kolorów i wiersze pikseli. <code>render.js</code> rysuje je przez <code>drawImage</code> z zapasowym kolorem, gdyby sprite się nie wczytał.</p>
+            <p>Dane pixel-art 19 kafelków 32&times;32 (trawa, ziemia, drewno, liście, kamień, rudy, deski, cegły, woda, metal UFO, drzwi UFO, portal, łóżko, wieżyczka, Skała Chrony, lawa) zapisane jako paleta kolorów i wiersze pikseli. <code>render.js</code> rysuje je przez <code>drawImage</code> z zapasowym kolorem, gdyby sprite się nie wczytał.</p>
         </div>
         <div class="card">
             <h3>characterSprites.js (0.2.4)</h3>
@@ -167,7 +236,7 @@
         <h1 class="section-title">Mechaniki: Wymiary i UFO</h1>
         <div class="card">
             <h3>Podział Światów</h3>
-            <p>Gra ładuje trzy izolowane mapy: Ziemię, Księżyc i Marsa (od 0.2.3). Przejście do innego wymiaru zamyka się w dynamicznej fazie lotu o zmiennej wektorowej <code>flightTimer</code> i automatycznie narzuca właściwą siatkę chunków. Lot: Ziemia &rarr; Księżyc &rarr; Mars, portal prowadzi z powrotem w drugą stronę.</p>
+            <p>Gra ładuje trzy izolowane mapy: Ziemię, Księżyc i Chronę (od 0.2.3). Przejście do innego wymiaru zamyka się w dynamicznej fazie lotu o zmiennej wektorowej <code>flightTimer</code> i automatycznie narzuca właściwą siatkę chunków. Lot: Ziemia &rarr; Księżyc &rarr; Chrona, portal prowadzi z powrotem w drugą stronę.</p>
         </div>
         <div class="card">
             <h3>Event Upadku UFO</h3>
@@ -220,11 +289,11 @@
         <h1 class="section-title">Mechaniki: Fabuła i questy</h1>
         <div class="card">
             <h3>Prequel do gry Unity (0.2.8 serwera / 0.2.10 klienta)</h3>
-            <p>Fabuła dzieje się kilka lat przed częścią 1 gry Unity i jest utajniona przez przełożonych: gracz należy do pierwszej ekipy wysłanej na miejsce sygnału. Łańcuch 7 liniowych questów prowadzi przez akty 1–6: Sygnał (zbierz 3 diamenty), Upadek (pokonaj 3 obcych z rozbitego UFO), Baza (zbuduj wieżyczkę, tylko inżynier), Krwawy Księżyc (przeżyj noc), Księżyc (dotrzyj na Księżyc), Mars (dotrzyj na Marsa) i Cisza (wróć na Ziemię). Po ostatnim queście przełożeni przejmują nagrania — oficjalnie nic się nie wydarzyło.</p>
+            <p>Fabuła dzieje się kilka lat przed częścią 1 gry Unity i jest utajniona przez przełożonych: gracz należy do pierwszej ekipy wysłanej na miejsce sygnału. Łańcuch 7 liniowych questów prowadzi przez akty 1–6: Sygnał (zbierz 3 diamenty), Upadek (pokonaj 3 obcych z rozbitego UFO), Baza (zbuduj wieżyczkę, tylko inżynier), Krwawy Księżyc (przeżyj noc), Księżyc (dotrzyj na Księżyc), Chrona (dotrzyj na Chronę) i Cisza (wróć na Ziemię). Po ostatnim queście przełożeni przejmują nagrania — oficjalnie nic się nie wydarzyło.</p>
         </div>
         <div class="card">
             <h3>Jak to działa</h3>
-            <p>Postęp jest zapisywany w bazie serwera (tabela <code>players</code>: kolumny <code>quest_index</code>, <code>quest_progress</code>, <code>visited_mars</code>), osobno dla każdego gracza. Wracający gracz kontynuuje fabułę od miejsca, w którym skończył — przy wejściu dostaje wiadomość STORY „Wracasz do misji.” i panel celów pokazuje bieżący quest. Nowy gracz zaczyna od q1. Postęp zapisywany jest od razu po ukończeniu questa, w autozapisie co 10 s i przy wyjściu z serwera. Serwer wysyła event <code>questUpdate</code> z aktualnym questem, a klient pokazuje go w panelu celów w lewym górnym rogu (<code>#questTracker</code> w <code>main.html</code>, aktualizowany tylko przez <code>textContent</code>). Wiadomości fabularne przychodzą istniejącym kanałem czatu jako <code>STORY</code>. Flaga przetrwania Krwawego Księżyca (<code>sawBloodMoon</code>) jest chwilowa i celowo nie jest zapisywana — śmierć w trakcie nocy i tak unieważnia przetrwanie.</p>
+            <p>Postęp jest zapisywany w bazie serwera (tabela <code>players</code>: kolumny <code>quest_index</code>, <code>quest_progress</code>, <code>visited_chrona</code>), osobno dla każdego gracza. Wracający gracz kontynuuje fabułę od miejsca, w którym skończył — przy wejściu dostaje wiadomość STORY „Wracasz do misji.” i panel celów pokazuje bieżący quest. Nowy gracz zaczyna od q1. Postęp zapisywany jest od razu po ukończeniu questa, w autozapisie co 10 s i przy wyjściu z serwera. Serwer wysyła event <code>questUpdate</code> z aktualnym questem, a klient pokazuje go w panelu celów w lewym górnym rogu (<code>#questTracker</code> w <code>main.html</code>, aktualizowany tylko przez <code>textContent</code>). Wiadomości fabularne przychodzą istniejącym kanałem czatu jako <code>STORY</code>. Flaga przetrwania Krwawego Księżyca (<code>sawBloodMoon</code>) jest chwilowa i celowo nie jest zapisywana — śmierć w trakcie nocy i tak unieważnia przetrwanie.</p>
             <p>Czas świata też jest zapisywany w bazie (wiersz <code>meta</code> w <code>world_data</code>: <code>gameTime</code>, <code>daysPassed</code>, <code>wormholeTimer</code> razem z flagami eventu UFO) — po restarcie serwera cykl dnia/nocy i tunel czasoprzestrzenny kontynuują się zamiast zaczynać od dnia 0.</p>
             <p>Event UFO jest jednorazowy na świat (stan w bazie serwera, od 0.2.7): jeśli gracz dojdzie do questa „Upadek”, a event już się w pełni odbył w poprzedniej sesji (obcy pokonani, drzwi odblokowane), quest jest automatycznie pomijany i fabuła przechodzi do „Bazy”. Gdy event trwa, obcych trzeba pokonać normalnie.</p>
         </div>
@@ -234,11 +303,15 @@
         </div>
     </section>
 
-    <section id="mechanics-mars">
-        <h1 class="section-title">Mechaniki: Mars i Krwawy Księżyc</h1>
+    <section id="mechanics-chrona">
+        <h1 class="section-title">Mechaniki: Chrona i Krwawy Księżyc</h1>
         <div class="card">
-            <h3>Mars</h3>
-            <p>Trzeci wymiar (0.2.3): czerwona skała, lawa głęboko pod powierzchnią, niższa grawitacja (0.5&times;) i baza marsjańska z portalem budowana przy pierwszym przylocie. Moby na Marsie to obcy i crawlery.</p>
+            <h3>Chrona</h3>
+            <p>Trzeci wymiar (od 0.2.3): czerwona skała, lawa głęboko pod powierzchnią, niższa grawitacja (0.5&times;) i baza na Chronie z portalem budowana przy pierwszym przylocie. Moby na Chronie to obcy i crawlery. Chrona to obca planeta, na której czas płynie inaczej niż na Ziemi — to ta sama planeta, na którą w części 1 gry Unity trafia Elena przez portal na Księżycu.</p>
+        </div>
+        <div class="card">
+            <h3>Dylatacja czasu</h3>
+            <p>Na Chronie czas płynie wolniej niż na Ziemi: 1 doba na Chronie to 3 doby na Ziemi (stała <code>CHRONA_TIME_RATE = 3</code> w <code>serverConfig.js</code>). Serwer liczy czas spędzony na Chronie od przylotu (<code>p.chronaEnteredAt</code>, tylko w pamięci — nie jest zapisywany w bazie). Gdy gracz wraca lotem na Ziemię lub Księżyc, globalny zegar świata (<code>gameTime</code> / <code>daysPassed</code>) przeskakuje o dodatkowy czas: <code>czasNaChronie &times; (3 &minus; 1)</code>, a gracz dostaje wiadomość STORY, np. „Spędziłeś 1 dobę na Chronie. Na Ziemi minęło 3 doby.” Skok dotyczy wszystkich graczy, bo zegar świata jest wspólny. Dylatacja nie działa przy respawnie po śmierci — tylko przy powrocie lotem. Jeśli serwer zrestartuje się, gdy gracz jest na Chronie, moment wejścia liczony jest od restartu — czas sprzed restartu nie jest doliczany.</p>
         </div>
         <div class="card">
             <h3>Krwawy Księżyc</h3>

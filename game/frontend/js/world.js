@@ -3,7 +3,7 @@ import { CHUNK_SIZE, MAP_HEIGHT } from './config.js';
 export let dimensions = {
     earth: { chunks: {}, worldChanges: {} },
     moon: { chunks: {}, worldChanges: {} },
-    mars: { chunks: {}, worldChanges: {} }
+    chrona: { chunks: {}, worldChanges: {} }
 };
 
 export let currentDimension = 'earth';
@@ -34,7 +34,10 @@ export function getTile(gridX, gridY) {
     const chunkX = Math.floor(gridX / CHUNK_SIZE);
     const localX = ((gridX % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
     
-    if (!dimensions[currentDimension].chunks[chunkX]) return 0; 
+    // D6: nieznany chunk to 99 (solid), tak jak po stronie serwera
+    // (physics.js getTile). Wcześniej klient zwracał 0 (powietrze), co
+    // powodowało rozjazdy linii wzroku i „gumkowanie" po teleportach.
+    if (!dimensions[currentDimension].chunks[chunkX]) return 99;
     
     return dimensions[currentDimension].chunks[chunkX][gridY][localX];
 }

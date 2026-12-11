@@ -4,25 +4,16 @@ const express = require("express");
 const http = require("http");
 const app = express();
 app.use(require("cookie-parser")());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
-app.use(require("helmet")({
-    contentSecurityPolicy: false,
-    crossOriginEmbedderPolicy: false,
-    crossOriginOpenerPolicy: false,
-    crossOriginResourcePolicy: false,
-    dnsPrefetchControl: false,
-    expectCt: false,
-    frameguard: false,
-    hidePoweredBy: false,
-    hsts: false,
-    ieNoOpen: false,
-    noSniff: false,
-    originAgentCluster: false,
-    permittedCrossDomainPolicies: false,
-    referrerPolicy: false,
-    xssFilter: false
-}));
+// M10: limit body zmniejszony z 50 MB do 1 MB — panel nie ma endpointów
+// POST z dużym body (tylko GET / i /docs oraz pliki statyczne).
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
+// M10: helmet włączony z domyślną konfiguracją (wcześniej wszystkie
+// zabezpieczenia były wyłączone: false przy każdej opcji). Domyślne CSP
+// jest bezpieczne dla tej aplikacji: skrypty są same-origin (/assets,
+// /js), nie ma skryptów inline ani inline handlerów, a style inline są
+// dozwolone przez domyślne style-src ('unsafe-inline').
+app.use(require("helmet")());
 app.use(require("compression")());
 const server = http.createServer(app);
 
