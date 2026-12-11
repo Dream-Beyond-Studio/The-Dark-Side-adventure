@@ -10,7 +10,7 @@
 <aside>
     <h1>The Dark Side</h1>
     <h2>Adventure</h2>
-    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.8 &bull; Wersja serwera: 0.2.6</div>
+    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.9 &bull; Wersja serwera: 0.2.7</div>
 
     <nav>
         <div class="nav-section">Pliki Serwera (Backend)</div>
@@ -172,6 +172,7 @@
         <div class="card">
             <h3>Event Upadku UFO</h3>
             <p>Na Ziemi może dojść do proceduralnej kraksy okrętu międzygalaktycznego. Zdarzenie to wymusza wycięcie dziury w gruncie wokół uderzenia, generuje spersonalizowanych wrogów oraz blokuje wejście z zewnątrz aż do pacyfikacji kosmitów.</p>
+            <p>Event jest jednorazowy na świat (od 0.2.7 serwera): jego stan jest zapisywany w bazie serwera i przetrwa restart — po restarcie UFO nie spadnie znowu. Admin może go zresetować komendą <code>/resetufo</code> (tylko nicki z <code>ADMIN_NICKS</code>).</p>
         </div>
     </section>
 
@@ -224,6 +225,7 @@
         <div class="card">
             <h3>Jak to działa</h3>
             <p>Postęp jest trzymany w pamięci serwera, osobno dla każdego gracza (<code>p.questIndex</code> i <code>p.questProgress</code> w obiekcie gracza). Serwer wysyła event <code>questUpdate</code> z aktualnym questem, a klient pokazuje go w panelu celów w lewym górnym rogu (<code>#questTracker</code> w <code>main.html</code>, aktualizowany tylko przez <code>textContent</code>). Wiadomości fabularne przychodzą istniejącym kanałem czatu jako <code>STORY</code>. Postęp <b>nie zapisuje się w bazie</b> — po wyjściu z serwera fabuła zaczyna się od początku.</p>
+            <p>Event UFO jest jednorazowy na świat (stan w bazie serwera, od 0.2.7): jeśli gracz dojdzie do questa „Upadek”, a event już się w pełni odbył w poprzedniej sesji (obcy pokonani, drzwi odblokowane), quest jest automatycznie pomijany i fabuła przechodzi do „Bazy”. Gdy event trwa, obcych trzeba pokonać normalnie.</p>
         </div>
         <div class="card">
             <h3>Wykrywanie postępu</h3>
