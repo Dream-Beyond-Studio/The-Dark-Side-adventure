@@ -330,7 +330,7 @@ export function drawPlayer(ctx, p, camera) {
     const pantsColor = "#223344"; 
     const centerX = sx + p.width / 2;
 
-    const playerSprite = getCharacterSprite('player_' + (p.characterClass || 'soldier'));
+    const playerSprite = getCharacterSprite(p.characterClass || 'soldier');
     if (playerSprite) {
         const bob = isMoving ? Math.round(Math.sin(p.x * 0.2) * 1.5) : 0;
         ctx.save();
