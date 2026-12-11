@@ -1,4 +1,5 @@
 import { TILE_SIZE, ITEMS } from './config.js';
+import { getTileSprite } from './tileSprites.js';
 import { getTile, currentDimension } from './world.js';
 
 const STARS_COUNT = 150;
@@ -212,6 +213,26 @@ export function drawWorld(ctx, camera, canvasWidth, canvasHeight, time, dayDurat
         for (let y = startRow; y <= endRow; y++) {
             const tile = getTile(x, y);
             if (tile !== 0) {
+                const sprite = getTileSprite(tile);
+                if (sprite) {
+                    const bx = Math.floor(x * TILE_SIZE - camera.x);
+                    const by = Math.floor(y * TILE_SIZE - camera.y);
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(sprite, bx, by, TILE_SIZE, TILE_SIZE);
+                    if (tile === 15 && isWormholeActive) {
+                        ctx.shadowColor = '#FF00FF';
+                        ctx.shadowBlur = 15;
+                        ctx.fillStyle = 'rgba(255, 0, 255, 0.35)';
+                        ctx.fillRect(bx, by, TILE_SIZE, TILE_SIZE);
+                        ctx.shadowBlur = 0;
+                    }
+                    if (tile >= 6 && tile <= 9 && player && player.characterClass === 'scientist') {
+                        ctx.strokeStyle = '#00FF00';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(bx, by, TILE_SIZE, TILE_SIZE);
+                    }
+                    continue;
+                }
                 if (tile === 1) ctx.fillStyle = '#32CD32';      
                 else if (tile === 2) ctx.fillStyle = '#5C4033'; 
                 else if (tile === 3) ctx.fillStyle = '#8B4513'; 
@@ -406,7 +427,11 @@ export function drawUI(ctx, canvasWidth, hotbarIds, inventory, selectedSlot, pla
 
         ctx.globalAlpha = hasItem ? 1.0 : 0.3;
         
-        if (id === 999) {
+        const uiSprite = (id !== 999) ? getTileSprite(id) : null;
+        if (uiSprite) {
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(uiSprite, x + 4, startY + 4, 32, 32);
+        } else if (id === 999) {
             ctx.beginPath();
             ctx.moveTo(x + 5, startY + slotSize - 5);
             ctx.lineTo(x + slotSize - 10, startY + 10);
