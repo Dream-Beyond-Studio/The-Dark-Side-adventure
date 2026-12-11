@@ -1,5 +1,6 @@
 import { TILE_SIZE, ITEMS } from './config.js';
 import { getTileSprite } from './tileSprites.js';
+import { getCharacterSprite } from './characterSprites.js';
 import { getTile, currentDimension } from './world.js';
 
 const STARS_COUNT = 150;
@@ -329,6 +330,16 @@ export function drawPlayer(ctx, p, camera) {
     const pantsColor = "#223344"; 
     const centerX = sx + p.width / 2;
 
+    const playerSprite = getCharacterSprite('player_' + (p.characterClass || 'soldier'));
+    if (playerSprite) {
+        const bob = isMoving ? Math.round(Math.sin(p.x * 0.2) * 1.5) : 0;
+        ctx.save();
+        ctx.translate(centerX, sy + bob);
+        ctx.scale(facingRight ? 1 : -1, 1);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(playerSprite, -p.width / 2, 0, p.width, p.height);
+        ctx.restore();
+    } else {
     ctx.fillStyle = pantsColor; 
     ctx.fillRect(centerX - 8, sy + 28 + legOffset, 6, 12);
     ctx.fillRect(centerX + 2, sy + 28 - legOffset, 6, 12);
@@ -351,6 +362,7 @@ export function drawPlayer(ctx, p, camera) {
     const pupilX = facingRight ? eyeX + 2 : eyeX;
     ctx.fillRect(pupilX, sy + 5, 2, 2);
 
+    }
     ctx.fillStyle = "white";
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
@@ -509,6 +521,17 @@ export function drawMobs(ctx, mobs, camera) {
         let m = mobs[id];
         const sx = Math.floor(m.x - camera.x);
         const sy = Math.floor(m.y - camera.y);
+
+        const mobSprite = getCharacterSprite(m.type);
+        if (mobSprite) {
+            ctx.save();
+            ctx.translate(sx + m.width / 2, sy);
+            ctx.scale((m.facingRight ?? true) ? 1 : -1, 1);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(mobSprite, -m.width / 2, 0, m.width, m.height);
+            ctx.restore();
+            continue;
+        }
 
         if (m.type === 'cow') {
             const bodyW = m.width - 10;
