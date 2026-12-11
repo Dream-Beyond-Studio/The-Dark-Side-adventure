@@ -10,7 +10,7 @@
 <aside>
     <h1>The Dark Side</h1>
     <h2>Adventure</h2>
-    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja: 0.2.2</div>
+    <div style="font-size: 0.8rem; margin-bottom: 20px; color: #666;">Wersja klienta: 0.2.7 &bull; Wersja serwera: 0.2.5</div>
 
     <nav>
         <div class="nav-section">Pliki Serwera (Backend)</div>
@@ -20,6 +20,7 @@
             <li><a href="#database">database.js (SQLite)</a></li>
             <li><a href="#world-gen">worldGenerator.js (Mapa)</a></li>
             <li><a href="#server-physics">physics.js (Kolizje)</a></li>
+            <li><a href="#server-logs">Logi serwera (slog)</a></li>
         </ul>
 
         <div class="nav-section">Pliki Klienta (Frontend)</div>
@@ -27,6 +28,7 @@
             <li><a href="#main">main.js (Główny)</a></li>
             <li><a href="#render">render.js (Grafika i UI)</a></li>
             <li><a href="#config">config.js (Stałe Klienta)</a></li>
+            <li><a href="#sprites">tileSprites.js / characterSprites.js (Sprite'y)</a></li>
         </ul>
 
         <div class="nav-section">Mechaniki Gry</div>
@@ -36,6 +38,8 @@
             <li><a href="#mechanics-combat">Walka i Raycasting</a></li>
             <li><a href="#mechanics-mobs">Moby i AI</a></li>
             <li><a href="#mechanics-water">Fizyka Wody</a></li>
+            <li><a href="#mechanics-mars">Mars i Krwawy Księżyc</a></li>
+            <li><a href="#mechanics-turret">Wieżyczka</a></li>
         </ul>
     </nav>
 </aside>
@@ -55,6 +59,10 @@
         <div class="card">
             <h3>Pętla Sieciowa (Tickrate 20)</h3>
             <p>Zoptymalizowana pętla wysyłająca zredukowaną liczbę pakietów <code>gameState</code> do klientów. Oszczędza przepustowość łącza.</p>
+        </div>
+        <div class="card">
+            <h3>Bezpieczeństwo (0.2.4)</h3>
+            <p>Serwer waliduje każdy pakiet od klienta: typy, zakresy i odległości. Zły pakiet jest odrzucany i logowany, a nie wywala serwera. Nick zajęty przez innego gracza jest blokowany, a komendy <code>/tp</code>, <code>/ufo</code> i <code>/spawnufo</code> działają tylko dla adminów z <code>ADMIN_NICKS</code>. Strzał wymaga lasera (999), celu do 600 px, linii wzroku i cooldownu 250 ms.</p>
         </div>
         <div class="card">
             <h3>Raycasting (hasLineOfSight)</h3>
@@ -78,6 +86,22 @@
         </div>
     </section>
 
+    <section id="server-logs">
+        <h1 class="section-title">Backend: Logi serwera</h1>
+        <div class="card">
+            <h3>Plik logów i konsola (0.2.5)</h3>
+            <p>Funkcja <code>log(category, message)</code> w <code>database.js</code> dopisuje linie do pliku <code>server/logs/server_log_YYYY-MM-DD.txt</code> (osobny plik na każdy dzień). Helper <code>slog(category, message)</code> w <code>server.js</code> robi to samo, a dodatkowo wypisuje linię na konsolę ze znacznikiem czasu ISO.</p>
+        </div>
+        <div class="card">
+            <h3>Kategorie</h3>
+            <p><code>SYSTEM</code> — start/stop serwera i autozapis co 10 s; <code>JOIN</code> — dołączenie, powrót i wyjście gracza oraz zmiana nicka; <code>EVENT</code> — event UFO, odblokowanie drzwi, tunel czasoprzestrzenny i Krwawy Księżyc; <code>GAME</code> — śmierć gracza i loty między wymiarami; <code>WARN</code> — odrzucone pakiety i odmowy komend; <code>ERROR</code> — złapane wyjątki w handlerach socketów; <code>CMD</code> — komendy admina i konsoli.</p>
+        </div>
+        <div class="card">
+            <h3>Limitowanie odrzuceń</h3>
+            <p>Odrzucony pakiet jest logowany najwyżej raz na 10 sekund na gracza i typ zdarzenia (<code>reject</code>), żeby spamer nie zalał pliku logów. Błędy w handlerach są łapane przez <code>onSafe</code> i logowane jako <code>ERROR</code> zamiast zabijać proces.</p>
+        </div>
+    </section>
+
     <section id="world-gen">
         <h1 class="section-title">Backend: worldGenerator.js</h1>
         <div class="card">
@@ -86,7 +110,7 @@
         </div>
         <div class="card">
             <h3><span class="tag srv">Function</span> generateChunkData(chunkX, dimension)</h3>
-            <p>Generuje strukturę świata: wodę, jaskinie, drzewa i rudy na Ziemi. Generując chunki Księżyca, funkcja ma 10% szansy na umieszczenie pod powierzchnią zaawansowanego laboratorium obcych zawierającego rdzeń <code>tile 15</code>.</p>
+            <p>Generuje strukturę świata: wodę, jaskinie, drzewa i rudy na Ziemi. Generując chunki Księżyca, funkcja ma 10% szansy na umieszczenie pod powierzchnią zaawansowanego laboratorium obcych zawierającego rdzeń <code>tile 15</code>. Mars (0.2.3) to czerwona skała <code>tile 18</code> z żyłami miedzi i lawą <code>tile 19</code> poniżej <code>y &gt;= 85</code>; przy pierwszym przylocie budowana jest baza marsjańska z portalem.</p>
         </div>
     </section>
 
@@ -94,7 +118,7 @@
         <h1 class="section-title">Backend: physics.js</h1>
         <div class="card">
             <h3><span class="tag srv">Function</span> applyPhysics(entity, dimensions)</h3>
-            <p>Silnik fizyczny obsługujący kolizje z uwzględnieniem odseparowanych pamięci mapowych dla Ziemi i Księżyca. Zawiera wykrywanie wejścia do wody (spowolnienie) i kontrolę punktu najwyższego <code>highestY</code> pod obrażenia z upadku.</p>
+            <p>Silnik fizyczny obsługujący kolizje z uwzględnieniem odseparowanych pamięci mapowych dla Ziemi, Księżyca i Marsa. Zawiera wykrywanie wejścia do wody (spowolnienie) i kontrolę punktu najwyższego <code>highestY</code> pod obrażenia z upadku. Grawitacja: Ziemia 1&times;, Mars 0.5&times;, Księżyc 0.3&times; (0.2.4). Lawa <code>tile 19</code> jest solidna i rani 20 obrażeń, gdy gracz stoi w niej lub na niej (0.2.4).</p>
         </div>
     </section>
 
@@ -126,11 +150,23 @@
         </div>
     </section>
 
+    <section id="sprites">
+        <h1 class="section-title">Frontend: Sprite'y pixel-art</h1>
+        <div class="card">
+            <h3>tileSprites.js (0.2.3)</h3>
+            <p>Dane pixel-art 19 kafelków 32&times;32 (trawa, ziemia, drewno, liście, kamień, rudy, deski, cegły, woda, metal UFO, drzwi UFO, portal, łóżko, wieżyczka, skała Marsa, lawa) zapisane jako paleta kolorów i wiersze pikseli. <code>render.js</code> rysuje je przez <code>drawImage</code> z zapasowym kolorem, gdyby sprite się nie wczytał.</p>
+        </div>
+        <div class="card">
+            <h3>characterSprites.js (0.2.4)</h3>
+            <p>Dane pixel-art postaci i mobów w ich rozmiarach z gry: 4 klasy gracza (żołnierz, naukowiec, inżynier, zwiadowca), krowa, świnia, owca, zombie, obcy i crawler. Sprite'y patrzą w prawo i są odbijane poziomo, gdy postać idzie w lewo; przy chodzeniu lekko podskakują.</p>
+        </div>
+    </section>
+
     <section id="mechanics-dimensions">
         <h1 class="section-title">Mechaniki: Wymiary i UFO</h1>
         <div class="card">
             <h3>Podział Światów</h3>
-            <p>Gra ładuje dwie izolowane mapy wielowarstwowe. Przejście do innego wymiaru zamyka się w dynamicznej fazie lotu o zmiennej wektorowej <code>flightTimer</code> i automatycznie narzuca właściwą siatkę chunków.</p>
+            <p>Gra ładuje trzy izolowane mapy: Ziemię, Księżyc i Marsa (od 0.2.3). Przejście do innego wymiaru zamyka się w dynamicznej fazie lotu o zmiennej wektorowej <code>flightTimer</code> i automatycznie narzuca właściwą siatkę chunków. Lot: Ziemia &rarr; Księżyc &rarr; Mars, portal prowadzi z powrotem w drugą stronę.</p>
         </div>
         <div class="card">
             <h3>Event Upadku UFO</h3>
@@ -146,7 +182,7 @@
         </div>
         <div class="card">
             <h3>Przepisy (Recipes)</h3>
-            <p>Panel E pozwala odczytać serwerowe kombinacje rzemieślnicze. W ten sposób powstają deski z drewna czy zoptymalizowane do odpoczynku i resetowania pory dnia łóżka (<code>tile 16</code>).</p>
+            <p>Panel E pozwala odczytać serwerowe kombinacje rzemieślnicze. W ten sposób powstają deski z drewna czy zoptymalizowane do odpoczynku i resetowania pory dnia łóżka (<code>tile 16</code>). Od 0.2.3 inżynier może zbudować wieżyczkę (<code>tile 17</code>) z metalu UFO &times;3 i miedzi &times;2.</p>
         </div>
     </section>
 
@@ -175,6 +211,26 @@
         <div class="card">
             <h3>Cellular Automata</h3>
             <p>Woda symuluje grawitację bez zatrzymywania stabilności klienta. Algorytm w zdefiniowanym zasięgu weryfikuje bloki komórki opadając w dół lub namnażając element obok, gdy dno zatrzyma proces pionowy.</p>
+        </div>
+    </section>
+
+    <section id="mechanics-mars">
+        <h1 class="section-title">Mechaniki: Mars i Krwawy Księżyc</h1>
+        <div class="card">
+            <h3>Mars</h3>
+            <p>Trzeci wymiar (0.2.3): czerwona skała, lawa głęboko pod powierzchnią, niższa grawitacja (0.5&times;) i baza marsjańska z portalem budowana przy pierwszym przylocie. Moby na Marsie to obcy i crawlery.</p>
+        </div>
+        <div class="card">
+            <h3>Krwawy Księżyc</h3>
+            <p>Co trzecią noc na Ziemi (0.2.3) spawn mobów rośnie, a noc ma czerwoną poświatę. Maksymalnie 24 moby zamiast 12.</p>
+        </div>
+    </section>
+
+    <section id="mechanics-turret">
+        <h1 class="section-title">Mechaniki: Wieżyczka</h1>
+        <div class="card">
+            <h3>Automatyczna obrona (0.2.3)</h3>
+            <p>Wieżyczka (<code>tile 17</code>) sama strzela do mobów w zasięgu wzroku, 15 obrażeń na strzał. Buduje ją tylko inżynier. Jeśli dobije obcego z eventu UFO, liczy się to tak samo jak strzał gracza (0.2.4) — drzwi UFO odblokowują się po pokonaniu wszystkich trzech.</p>
         </div>
     </section>
 </main>
