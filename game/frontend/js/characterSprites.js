@@ -2,7 +2,7 @@
 // Kazdy sprite ma wlasny rozmiar (zgodny z rozmiarami w grze) i patrzy w prawo;
 // render.js odbija go poziomo, gdy postac patrzy w lewo.
 // 'TT' w wierszu = piksel przezroczysty. Wygenerowane z PNG (characters/).
-const PALETTE = ["transparent"];
+const PALETTE = ["transparent", "#3c5a32", "#2d4628", "#ffffff", "#f1c27d", "#46823c", "#223344", "#281e14", "#3c3c3c", "#f0f0f0", "#c8c8c8", "#ff8c00", "#e67800", "#5a6e3c", "#785a32", "#8c8c8c", "#141414", "#ff99cc", "#ffb3c6", "#ff809f", "#e6e6e6", "#e0b084", "#4b5320", "#ff0000", "#282828", "#008080", "#483d8b", "#78dc78", "#00ffff", "#00c800", "#007800", "#8b008b", "#5a005a"];
 
 export const CHARACTER_SPRITES = {
     soldier: { w: 20, h: 40, rows: [
