@@ -182,11 +182,16 @@ export function drawFallingUfos(ctx, ufos, camera) {
     }
 }
 
-export function drawWorld(ctx, camera, canvasWidth, canvasHeight, time, dayDuration, isWormholeActive) {
+export function drawWorld(ctx, camera, canvasWidth, canvasHeight, time, dayDuration, isWormholeActive, player) {
     const isMoon = currentDimension === 'moon';
+    const isMars = currentDimension === 'mars';
     const progress = time / dayDuration; 
     
-    if (isMoon) {
+    if (isMars) {
+        ctx.fillStyle = "#3E1111";
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        drawStars(ctx, canvasWidth, canvasHeight, 1.0, time);
+    } else if (isMoon) {
         ctx.fillStyle = "black";
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         drawStars(ctx, canvasWidth, canvasHeight, 1.0, time);
@@ -242,14 +247,43 @@ export function drawWorld(ctx, camera, canvasWidth, canvasHeight, time, dayDurat
                     ctx.fillRect(bx + 20, by + 8, 12, 12);
                     continue;
                 }
+                else if (tile === 17) {
+                    const bx = Math.floor(x * TILE_SIZE - camera.x);
+                    const by = Math.floor(y * TILE_SIZE - camera.y);
+                    ctx.fillStyle = '#A0522D';
+                    ctx.fillRect(bx + 8, by + 16, 16, 16);
+                    ctx.fillStyle = '#C0C0C0';
+                    ctx.fillRect(bx + 12, by + 8, 8, 8);
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(bx + 18, by + 10, 10, 4);
+                    continue;
+                }
+                else if (tile === 18) {
+                    ctx.fillStyle = '#B22222';
+                    ctx.fillRect(Math.floor(x * TILE_SIZE - camera.x), Math.floor(y * TILE_SIZE - camera.y), TILE_SIZE, TILE_SIZE);
+                    continue;
+                }
+                else if (tile === 19) {
+                    ctx.fillStyle = '#FF4500';
+                    ctx.fillRect(Math.floor(x * TILE_SIZE - camera.x), Math.floor(y * TILE_SIZE - camera.y), TILE_SIZE, TILE_SIZE);
+                    continue;
+                }
                 else if (tile >= 6 && tile <= 9) {
                     ctx.fillStyle = '#808080'; 
+                    if (isMars) ctx.fillStyle = '#B22222';
                     ctx.fillRect(Math.floor(x * TILE_SIZE - camera.x), Math.floor(y * TILE_SIZE - camera.y), TILE_SIZE, TILE_SIZE);
+                    
                     if (tile === 6) ctx.fillStyle = '#000000';      
                     else if (tile === 7) ctx.fillStyle = '#B0C4DE'; 
                     else if (tile === 8) ctx.fillStyle = '#FFD700'; 
                     else if (tile === 9) ctx.fillStyle = '#00FFFF'; 
                     ctx.fillRect(Math.floor(x * TILE_SIZE - camera.x) + 8, Math.floor(y * TILE_SIZE - camera.y) + 8, 16, 16);
+                    
+                    if (player && player.characterClass === 'scientist') {
+                        ctx.strokeStyle = '#00FF00';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(Math.floor(x * TILE_SIZE - camera.x), Math.floor(y * TILE_SIZE - camera.y), TILE_SIZE, TILE_SIZE);
+                    }
                     continue; 
                 }
                 ctx.fillRect(Math.floor(x * TILE_SIZE - camera.x), Math.floor(y * TILE_SIZE - camera.y), TILE_SIZE, TILE_SIZE);
@@ -338,8 +372,8 @@ export function drawDamageTexts(ctx, damageTexts, camera) {
     ctx.textAlign = "start";
 }
 
-export function drawNightOverlay(ctx, canvasWidth, canvasHeight, time, dayDuration) {
-    if (currentDimension === 'moon') return;
+export function drawNightOverlay(ctx, canvasWidth, canvasHeight, time, dayDuration, isBloodMoon) {
+    if (currentDimension === 'moon' || currentDimension === 'mars') return;
 
     const progress = time / dayDuration;
     let darkness = (Math.cos(progress * Math.PI * 2) + 1) / 2;
@@ -347,7 +381,7 @@ export function drawNightOverlay(ctx, canvasWidth, canvasHeight, time, dayDurati
     const opacity = darkness * 0.75;
 
     if (opacity > 0.01) {
-        ctx.fillStyle = `rgba(0, 5, 20, ${opacity})`;
+        ctx.fillStyle = isBloodMoon ? `rgba(150, 0, 0, ${opacity})` : `rgba(0, 5, 20, ${opacity})`;
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
     }
 }
@@ -393,6 +427,13 @@ export function drawUI(ctx, canvasWidth, hotbarIds, inventory, selectedSlot, pla
             ctx.fillRect(x + 4, startY + 18, 32, 6);
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(x + 22, startY + 14, 14, 10);
+        } else if (id === 17) {
+            ctx.fillStyle = '#A0522D';
+            ctx.fillRect(x + 10, startY + 20, 20, 16);
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(x + 16, startY + 12, 8, 8);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(x + 24, startY + 14, 10, 4);
         } else {
             const itemSize = 20;
             ctx.fillStyle = item.color;

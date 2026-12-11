@@ -19,6 +19,7 @@ let isChatting = false;
 let socket;
 let playerNick = "Gracz";
 let selectedClass = "soldier";
+let isGameInitialized = false;
 
 const camera = { x: 0, y: 0 };
 const keys = { left: false, right: false, jump: false };
@@ -33,9 +34,10 @@ let fallingUfos = [];
 let gameTime = 0; 
 let dayDuration = 3600; 
 let isWormholeActive = false;
+let isBloodMoon = false;
 let lastKeysJSON = ""; 
 
-const hotbarIds = [999, 1, 2, 3, 4, 5, 10, 11, 16, 9];
+const hotbarIds = [999, 1, 3, 5, 10, 11, 16, 17, 18, 9];
 let inventory = {};
 let recipes = [];
 let isCraftingOpen = false;
@@ -64,8 +66,9 @@ nickInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') initGame()
 serverInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') initGame(); });
 
 function initGame() {
-    if (socket) return;
-    
+    if (isGameInitialized) return;
+    isGameInitialized = true;
+
     const nickVal = nickInput.value.trim();
     if (nickVal) playerNick = nickVal.substring(0, 15);
 
@@ -81,7 +84,7 @@ function initGame() {
     socket.on('initWorld', (data) => {
         initWorldData(data.chunks, data.worldChanges);
         dayDuration = data.dayDuration;
-        recipes = data.recipes;
+        if (data.recipes) recipes = data.recipes;
         updateCraftingUI();
     });
 
@@ -90,9 +93,11 @@ function initGame() {
     });
 
     socket.on('initDimension', (data) => {
-        dimensions[data.dimension].chunks = data.chunks;
-        dimensions[data.dimension].worldChanges = data.worldChanges;
-        recipes = data.recipes;
+        if (dimensions[data.dimension]) {
+            dimensions[data.dimension].chunks = data.chunks;
+            dimensions[data.dimension].worldChanges = data.worldChanges;
+        }
+        if (data.recipes) recipes = data.recipes;
         updateCraftingUI();
     });
 
@@ -108,6 +113,7 @@ function initGame() {
         targetMobs = data.mobs;
         gameTime = data.time;
         isWormholeActive = data.wormhole;
+        isBloodMoon = data.bloodMoon;
     });
 
     socket.on('blockUpdate', (data) => setTile(data.x, data.y, data.type, data.dimension));
@@ -159,6 +165,7 @@ function updateCraftingUI() {
     
     recipes.forEach(r => {
         const itemConfig = ITEMS[r.id];
+        if (!itemConfig) return;
         const div = document.createElement('div');
         div.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #111; padding: 10px; margin: 10px 0; border: 2px solid #444;';
         
@@ -168,6 +175,7 @@ function updateCraftingUI() {
         r.req.forEach(reqItem => {
             if ((inventory[reqItem.id] || 0) < reqItem.count) canCraft = false;
         });
+        if (r.id === 17 && selectedClass !== 'engineer') canCraft = false;
         
         div.innerHTML = `
             <div style="text-align: left;">
@@ -198,7 +206,7 @@ function hasLineOfSight(x1, y1, x2, y2) {
         if (gridX === Math.floor(x1 / TILE_SIZE) && gridY === Math.floor(y1 / TILE_SIZE)) continue;
         
         const tile = getTile(gridX, gridY);
-        if (tile !== 0 && tile !== 3 && tile !== 4 && tile !== 12 && tile !== 14 && tile !== 15 && tile !== 16 && tile !== 99) {
+        if (tile !== 0 && tile !== 3 && tile !== 4 && tile !== 12 && tile !== 14 && tile !== 15 && tile !== 16 && tile !== 17 && tile !== 99) {
             return false;
         }
     }
@@ -323,12 +331,12 @@ function updateMouseWorldPosition() {
     mouseGridY = Math.floor((screenMouseY + camera.y) / TILE_SIZE);
     
     const targetTile = getTile(mouseGridX, mouseGridY);
-    canMineHere = targetTile !== 0 && targetTile !== 12 && targetTile !== 99 && targetTile !== 14 && targetTile !== 15;
+    canMineHere = targetTile !== 0 && targetTile !== 12 && targetTile !== 19 && targetTile !== 99 && targetTile !== 14 && targetTile !== 15;
 
-    const isReplaceable = (targetTile === 0 || targetTile === 4 || targetTile === 12); 
+    const isReplaceable = (targetTile === 0 || targetTile === 4 || targetTile === 12 || targetTile === 19); 
     if (!isReplaceable) { canBuildHere = false; return; }
 
-    function isSupport(t) { return t !== 0 && t !== 12 && t !== 4; }
+    function isSupport(t) { return t !== 0 && t !== 12 && t !== 4 && t !== 19; }
     const top = getTile(mouseGridX, mouseGridY - 1);
     const bottom = getTile(mouseGridX, mouseGridY + 1);
     const left = getTile(mouseGridX - 1, mouseGridY);
@@ -383,6 +391,7 @@ function loop() {
             localPlayers[id].isFlying = tp.isFlying;
             localPlayers[id].flightTimer = tp.flightTimer;
             localPlayers[id].dimension = tp.dimension;
+            localPlayers[id].characterClass = tp.characterClass;
         }
     }
     for (let id in localPlayers) if (!targetPlayers[id]) delete localPlayers[id];
@@ -433,7 +442,7 @@ function loop() {
 
     updateMouseWorldPosition();
 
-    drawWorld(ctx, camera, canvas.width, canvas.height, gameTime, dayDuration, isWormholeActive);
+    drawWorld(ctx, camera, canvas.width, canvas.height, gameTime, dayDuration, isWormholeActive, myPlayer);
 
     if (currentDimension === 'earth') drawFallingUfos(ctx, fallingUfos, camera);
 
@@ -451,7 +460,7 @@ function loop() {
 
     drawDamageTexts(ctx, damageTexts, camera);
 
-    drawNightOverlay(ctx, canvas.width, canvas.height, gameTime, dayDuration);
+    drawNightOverlay(ctx, canvas.width, canvas.height, gameTime, dayDuration, isBloodMoon);
 
     drawLasers(ctx, lasers, camera);
     for (let i = lasers.length - 1; i >= 0; i--) { 

@@ -2,7 +2,8 @@ import { CHUNK_SIZE, MAP_HEIGHT } from './config.js';
 
 export let dimensions = {
     earth: { chunks: {}, worldChanges: {} },
-    moon: { chunks: {}, worldChanges: {} }
+    moon: { chunks: {}, worldChanges: {} },
+    mars: { chunks: {}, worldChanges: {} }
 };
 
 export let currentDimension = 'earth';
